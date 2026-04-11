@@ -528,6 +528,8 @@
       .randy-welcome .randy-avatar { margin: 0 auto 12px; width: 48px; height: 48px; }
       .randy-welcome h3 { font-size: 16px; font-weight: 700; color: #0A1C60; margin-bottom: 6px; }
       .randy-welcome p { font-size: 13px; line-height: 1.5; max-width: 360px; margin: 0 auto 14px; }
+      .randy-setup-hint { display: inline-flex; align-items: center; gap: 8px; max-width: 360px; margin: 6px auto 0; padding: 10px 14px; background: #eff6ff; border: 1px solid #dbeafe; color: #0A1C60; border-radius: 10px; font-size: 12px; line-height: 1.45; text-align: left; }
+      .randy-setup-hint i { flex-shrink: 0; color: #0070F3; }
     </style>
   </head>
 
@@ -1937,9 +1939,16 @@
             <div class="randy-avatar"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
             <h3>Hi, I'm Randy</h3>
             <p>Ask me anything about Recast Application Workspace &mdash; packaging, deployment, ROI, or anything on this page.</p>
-            <div class="randy-suggest">
-              ${suggestedPrompts.map(p => `<button type="button" data-action="randy-prompt" data-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
-            </div>
+            ${hasKey ? `
+              <div class="randy-suggest">
+                ${suggestedPrompts.map(p => `<button type="button" data-action="randy-prompt" data-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+              </div>
+            ` : `
+              <div class="randy-setup-hint">
+                <i data-lucide="key" class="w-4 h-4"></i>
+                <span>Add your Anthropic API key in <strong>Settings</strong> (pencil icon, bottom-left) to start chatting.</span>
+              </div>
+            `}
           </div>
         `;
         const typingHtml = STATE.randySending ? `
@@ -1951,27 +1960,22 @@
         const errorHtml = STATE.randyError ? `
           <div class="randy-error">
             <span><strong>Randy hit an error:</strong> ${escapeHtml(STATE.randyError)}</span>
-            <button type="button" data-action="randy-retry">Retry</button>
+            ${hasKey ? `<button type="button" data-action="randy-retry">Retry</button>` : ''}
           </div>
         ` : '';
-        const bodyHtml = hasKey ? `
+        const placeholder = hasKey ? 'Ask Randy about Application Workspace...' : 'Add your API key in Settings to chat...';
+        const inputDisabled = STATE.randySending || !hasKey;
+        const bodyHtml = `
           <div id="randy-messages" class="randy-messages">
             ${messagesHtml}
             ${typingHtml}
           </div>
           ${errorHtml}
           <div class="randy-input-wrap">
-            <textarea id="randy-input" class="randy-input" rows="1" placeholder="Ask Randy about Application Workspace..."${STATE.randySending ? ' disabled' : ''}></textarea>
-            <button type="button" class="randy-send" data-action="randy-send" aria-label="Send"${STATE.randySending ? ' disabled' : ''}>
+            <textarea id="randy-input" class="randy-input" rows="1" placeholder="${placeholder}"${inputDisabled ? ' disabled' : ''}></textarea>
+            <button type="button" class="randy-send" data-action="randy-send" aria-label="Send"${inputDisabled ? ' disabled' : ''}>
               <i data-lucide="send" class="w-4 h-4"></i>
             </button>
-          </div>
-        ` : `
-          <div class="randy-keyform">
-            <h3><i data-lucide="key" class="w-4 h-4"></i> Connect Randy</h3>
-            <p>Randy uses the Anthropic Claude API. Paste your API key below &mdash; it's stored only in your browser's localStorage and sent directly to Anthropic (not to any Recast server).</p>
-            <input type="password" id="randy-key-input" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
-            <button type="button" data-action="randy-save-key">Save and start chatting</button>
           </div>
         `;
         return `
@@ -2050,7 +2054,12 @@
 
       async function sendRandyMessage(rawText){
         const text = (rawText || '').trim();
-        if (!text || STATE.randySending || !STATE.randyApiKey) return;
+        if (!text || STATE.randySending) return;
+        if (!STATE.randyApiKey) {
+          STATE.randyError = 'No Anthropic API key set. Open Settings (pencil icon, bottom-left) and add your key in the Randy tab.';
+          render();
+          return;
+        }
         STATE.randyMessages.push({role: 'user', content: text});
         STATE.randySending = true;
         STATE.randyError = null;
@@ -4120,25 +4129,57 @@
         const buf = STATE.editBuffers;
         const toLines = arr => arr.join('\n');
         const ensure = v => v ?? '';
-        const editTabs = [ {id: 'change', label: 'Why Change'}, {id: 'now', label: 'Why Now'} ];
+        const editTabs = [ {id: 'change', label: 'Why Change'}, {id: 'now', label: 'Why Now'}, {id: 'randy', label: 'Randy (API Key)'} ];
+        const isRandyTab = STATE.editTab === 'randy';
         return `
           <div role="dialog" aria-modal="true" aria-labelledby="cs-editor-title" class="fixed inset-0 z-50 flex items-center justify-center modal-overlay overflow-auto p-4 md:p-8">
             <div class="w-[95vw] h-[95vh] rounded-2xl shadow-2xl p-8 overflow-y-auto glass">
               <div class="flex items-center justify-between">
-                <h2 id="cs-editor-title" class="text-xl font-semibold tracking-normal">Edit Narrative</h2>
+                <h2 id="cs-editor-title" class="text-xl font-semibold tracking-normal">Settings</h2>
                 <button type="button" class="bg-transparent text-[#0A1C60] p-2 focus-ring rounded" data-action="close-modal" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
               </div>
-              <p class="mt-1 text-sm text-[#4A5568]">Edit the bullet cards and analyst insight for each section. Format: <strong>Title = Description</strong> (one per line).</p>
-              <div role="tablist" aria-label="Edit sections" class="flex w-full flex-wrap gap-2 rounded bg-white/60 backdrop-blur-lg p-1 ring-1 ring-slate-200 mt-4">
+              <p class="mt-1 text-sm text-[#4A5568]">${isRandyTab ? 'Connect the Randy chatbot to your Anthropic API key. The key is stored only in your browser and sent directly to Anthropic.' : 'Edit the bullet cards and analyst insight for each section. Format: <strong>Title = Description</strong> (one per line).'}</p>
+              <div role="tablist" aria-label="Settings sections" class="flex w-full flex-wrap gap-2 rounded bg-white/60 backdrop-blur-lg p-1 ring-1 ring-slate-200 mt-4">
                 ${editTabs.map(t=>`<button type="button" class="${cx('inline-flex items-center gap-2 px-3.5 py-1.5 text-sm focus-ring transition', STATE.editTab===t.id ? 'bg-[#0070F3] text-white hover:bg-[#005AD0] rounded' : 'text-[#0A1C60] hover:bg-slate-100 rounded')}" data-action="switch-edit-tab" data-tab="${t.id}" aria-selected="${STATE.editTab===t.id}"><span>${t.label}</span></button>`).join('')}
               </div>
               <div class="mt-4">
                 ${STATE.editTab === 'change' ? editorSection('change','Why Change', ensure(buf.change.intro) || STATE.currentState.change.intro, ensure(buf.change.bullets) || toLines(STATE.currentState.change.bullets), ensure(buf.change.analyst) || STATE.currentState.change.analyst) : ''}
                 ${STATE.editTab === 'now' ? editorSection('now','Why Now', ensure(buf.now.intro) || STATE.currentState.now.intro, ensure(buf.now.bullets) || toLines(STATE.currentState.now.bullets), ensure(buf.now.analyst) || STATE.currentState.now.analyst) : ''}
+                ${isRandyTab ? editorSectionRandy() : ''}
               </div>
+              ${isRandyTab ? '' : `
               <div class="mt-5 flex flex-wrap gap-2">
                 <button id="btnSaveCurrentState" type="button" data-action="save-currentstate" class="inline-flex items-center gap-2 bg-[#0070F3] text-white px-4 py-2 text-sm font-semibold focus-ring rounded hover:bg-[#005AD0]"><i data-lucide="save" class="w-4 h-4"></i> Save</button>
                 <button id="btnResetCurrentState" type="button" data-action="reset-currentstate-defaults" class="inline-flex items-center gap-2 bg-transparent text-[#0A1C60] border-2 border-[#0A1C60] px-4 py-2 text-sm font-semibold focus-ring rounded hover:text-[#0070F3] hover:border-[#0070F3]"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset to default</button>
+              </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      function editorSectionRandy(){
+        const hasKey = !!STATE.randyApiKey;
+        const maskedKey = hasKey ? (STATE.randyApiKey.slice(0, 7) + '…' + STATE.randyApiKey.slice(-4)) : '';
+        return `
+          <div class="flex flex-col gap-4 max-w-xl">
+            <div class="flex items-center gap-3 pb-3 border-b border-slate-200">
+              <i data-lucide="sparkles" class="w-6 h-6 text-[#0A1C60]"></i>
+              <span class="text-lg font-bold text-[#0A1C60]">Randy &mdash; Recast Assistant</span>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white/80 p-4">
+              <div class="flex items-start gap-3 mb-3">
+                <i data-lucide="info" class="w-4 h-4 text-[#0070F3] flex-shrink-0 mt-0.5"></i>
+                <p class="text-xs leading-relaxed text-[#4A5568]">Randy uses the Anthropic Claude API. Paste your API key below &mdash; it is stored only in your browser's <code>localStorage</code> and sent directly to Anthropic (never to any Recast server). You can get a key at <strong>console.anthropic.com</strong>.</p>
+              </div>
+              <label class="flex flex-col gap-1 mb-3">
+                <span class="text-xs font-semibold text-[#0A1C60] uppercase tracking-wide">Anthropic API key</span>
+                <input type="password" id="randy-settings-key-input" placeholder="${hasKey ? maskedKey : 'sk-ant-...'}" autocomplete="off" spellcheck="false" class="rounded-lg border border-slate-200 bg-white p-3 text-sm font-mono focus-ring" />
+                ${hasKey ? `<span class="text-[11px] text-[#64748b] mt-1"><i data-lucide="check-circle" class="inline w-3 h-3 text-green-500"></i> A key is currently saved. Paste a new one to replace it.</span>` : ''}
+              </label>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" data-action="save-randy-key-settings" class="inline-flex items-center gap-2 bg-[#0070F3] text-white px-4 py-2 text-sm font-semibold focus-ring rounded hover:bg-[#005AD0]"><i data-lucide="save" class="w-4 h-4"></i> Save key</button>
+                ${hasKey ? `<button type="button" data-action="disconnect-randy-key" class="inline-flex items-center gap-2 bg-transparent text-red-700 border-2 border-red-300 px-4 py-2 text-sm font-semibold focus-ring rounded hover:text-red-800 hover:border-red-500"><i data-lucide="log-out" class="w-4 h-4"></i> Disconnect</button>` : ''}
               </div>
             </div>
           </div>
@@ -4248,7 +4289,16 @@
           if (action === 'open-randy') { STATE.showRandy = true; render(); focusRandyInput(); scrollRandyToBottom(); return; }
           if (action === 'close-randy') { STATE.showRandy = false; render(); return; }
           if (action === 'randy-send') { const el = document.getElementById('randy-input'); const t = el?.value || ''; if (el) el.value = ''; sendRandyMessage(t); return; }
-          if (action === 'randy-save-key') { const el = document.getElementById('randy-key-input'); STATE.randyApiKey = (el?.value || '').trim(); try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} render(); focusRandyInput(); return; }
+          if (action === 'save-randy-key-settings') {
+            const el = document.getElementById('randy-settings-key-input');
+            const value = (el?.value || '').trim();
+            if (value) { STATE.randyApiKey = value; try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} STATE.randyError = null; }
+            render(); return;
+          }
+          if (action === 'disconnect-randy-key') {
+            STATE.randyApiKey = ''; try { localStorage.removeItem('randy.apiKey'); } catch {}
+            render(); return;
+          }
           if (action === 'randy-clear') { STATE.randyMessages = []; STATE.randyError = null; saveRandyMessages(); render(); return; }
           if (action === 'randy-prompt') { sendRandyMessage(act.getAttribute('data-prompt') || ''); return; }
           if (action === 'randy-retry') { STATE.randyError = null; const last = STATE.randyMessages[STATE.randyMessages.length - 1]; if (last && last.role === 'user') { STATE.randyMessages.pop(); saveRandyMessages(); sendRandyMessage(last.content); } else { render(); } return; }
@@ -4355,11 +4405,11 @@
             sendRandyMessage(t);
             return;
           }
-          if (e.target?.id === 'randy-key-input' && e.key === 'Enter') {
+          if (e.target?.id === 'randy-settings-key-input' && e.key === 'Enter') {
             e.preventDefault();
-            STATE.randyApiKey = (e.target.value || '').trim();
-            try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {}
-            render(); focusRandyInput();
+            const value = (e.target.value || '').trim();
+            if (value) { STATE.randyApiKey = value; try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} STATE.randyError = null; }
+            render();
             return;
           }
           if (e.key === 'Enter' || e.key === ' ') { const flipTarget = e.target.closest('[data-action="flip-card"]'); if (flipTarget) { flipTarget.click(); e.preventDefault(); } }
