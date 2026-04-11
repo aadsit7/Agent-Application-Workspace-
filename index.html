@@ -2067,7 +2067,7 @@
               'anthropic-dangerous-direct-browser-access': 'true'
             },
             body: JSON.stringify({
-              model: 'claude-sonnet-4-5',
+              model: 'claude-sonnet-4-6',
               max_tokens: 1024,
               system: buildRandySystemPrompt(),
               messages: STATE.randyMessages.slice(-20).map(m => ({role: m.role, content: m.content}))
@@ -4346,10 +4346,28 @@
           if (action === 'reset-sliders') { resetSliders(); return; }
         });
 
-        root.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const flipTarget = e.target.closest('[data-action="flip-card"]'); if (flipTarget) { flipTarget.click(); e.preventDefault(); } } });
+        root.addEventListener('keydown', (e) => {
+          if (e.target?.id === 'randy-input' && e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const t = e.target.value || '';
+            e.target.value = '';
+            e.target.style.height = 'auto';
+            sendRandyMessage(t);
+            return;
+          }
+          if (e.target?.id === 'randy-key-input' && e.key === 'Enter') {
+            e.preventDefault();
+            STATE.randyApiKey = (e.target.value || '').trim();
+            try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {}
+            render(); focusRandyInput();
+            return;
+          }
+          if (e.key === 'Enter' || e.key === ' ') { const flipTarget = e.target.closest('[data-action="flip-card"]'); if (flipTarget) { flipTarget.click(); e.preventDefault(); } }
+        });
 
         let _roiDebounce = null;
         root.addEventListener('input', (e) => {
+          if (e.target?.id === 'randy-input') { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; return; }
           if (e.target?.id === 'roi-employees') { const n = cleanNum(e.target.value); if (n > 0) { deriveFromEmployees(n); calculateImpact(); clearTimeout(_roiDebounce); _roiDebounce = setTimeout(() => render(), 600); } return; }
           if (e.target?.id === 'roi-users') { STATE.calcInputs.users = cleanNum(e.target.value); return; }
           if (e.target?.id === 'roi-endpoints') { STATE.calcInputs.endpoints = cleanNum(e.target.value); return; }
@@ -4368,19 +4386,6 @@
         });
         const pdfInput = document.getElementById('pdf-company-input');
         if (pdfInput) { pdfInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const name = (pdfInput.value || '').trim() || 'Your Organization'; STATE.pdfCompanyName = name; generatePDF(name); STATE.pdfCompanyInput = false; render(); } }); }
-        const randyInput = document.getElementById('randy-input');
-        if (randyInput) {
-          randyInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const t = randyInput.value || ''; randyInput.value = ''; sendRandyMessage(t); }
-          });
-          randyInput.addEventListener('input', () => { randyInput.style.height = 'auto'; randyInput.style.height = Math.min(randyInput.scrollHeight, 120) + 'px'; });
-        }
-        const randyKeyInput = document.getElementById('randy-key-input');
-        if (randyKeyInput) {
-          randyKeyInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); STATE.randyApiKey = (randyKeyInput.value || '').trim(); try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} render(); focusRandyInput(); }
-          });
-        }
       }
 
       let accordionKeyboardBound = false;
