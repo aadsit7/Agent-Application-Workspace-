@@ -485,6 +485,49 @@
       .logo-name { font-size: 13px; font-weight: 700; color: #334155; white-space: nowrap; flex-shrink: 0; letter-spacing: -0.02em; opacity: 0.7; }
       .logo-name:hover { opacity: 1; }
       .logo-divider { width: 1px; height: 16px; background: #e2e8f0; flex-shrink: 0; }
+
+      /* Randy chatbot */
+      .randy-launcher { position: fixed; right: 24px; bottom: 24px; width: 56px; height: 56px; border-radius: 9999px; display: grid; place-items: center; color: white; border: 0; cursor: pointer; z-index: 40; box-shadow: 0 10px 25px rgba(10,28,96,0.35), 0 4px 10px rgba(0,0,0,0.12); background: linear-gradient(135deg, #0070F3, #0A1C60); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+      .randy-launcher:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 14px 30px rgba(10,28,96,0.4), 0 6px 14px rgba(0,0,0,0.14); }
+      .randy-launcher:focus-visible { outline: 2px solid #0070F3; outline-offset: 3px; }
+      .randy-launcher::after { content: ''; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid rgba(0,112,243,0.5); opacity: 0; animation: randyPulse 2.4s ease-out infinite; pointer-events: none; }
+      @keyframes randyPulse { 0% { transform: scale(0.9); opacity: 0.7; } 70% { transform: scale(1.25); opacity: 0; } 100% { transform: scale(1.25); opacity: 0; } }
+      .randy-modal-body { display: flex; flex-direction: column; flex: 1; min-height: 0; background: #f8fafc; }
+      .randy-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+      .randy-msg { display: flex; gap: 10px; max-width: 85%; }
+      .randy-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+      .randy-msg.assistant { align-self: flex-start; }
+      .randy-avatar { width: 32px; height: 32px; border-radius: 9999px; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(135deg, #0070F3, #0A1C60); color: white; }
+      .randy-bubble { padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+      .randy-msg.user .randy-bubble { background: linear-gradient(135deg, #0070F3, #0A1C60); color: white; border-bottom-right-radius: 4px; }
+      .randy-msg.assistant .randy-bubble { background: white; color: #1e293b; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+      .randy-typing { display: inline-flex; align-items: center; gap: 4px; padding: 12px 14px; }
+      .randy-typing span { width: 6px; height: 6px; border-radius: 9999px; background: #94a3b8; animation: randyDot 1.2s infinite ease-in-out; }
+      .randy-typing span:nth-child(2) { animation-delay: 0.15s; }
+      .randy-typing span:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes randyDot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
+      .randy-input-wrap { border-top: 1px solid #e2e8f0; background: white; padding: 12px 16px; display: flex; gap: 10px; align-items: flex-end; }
+      .randy-input { flex: 1; resize: none; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-family: inherit; color: #0f172a; outline: none; max-height: 120px; line-height: 1.4; transition: border-color 0.2s, box-shadow 0.2s; }
+      .randy-input:focus { border-color: #0070F3; box-shadow: 0 0 0 3px rgba(0,112,243,0.12); }
+      .randy-send { width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer; display: grid; place-items: center; color: white; background: linear-gradient(135deg, #0070F3, #0A1C60); transition: transform 0.15s ease, opacity 0.15s ease; flex-shrink: 0; }
+      .randy-send:hover:not(:disabled) { transform: translateY(-1px); }
+      .randy-send:disabled { opacity: 0.4; cursor: not-allowed; }
+      .randy-suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .randy-suggest button { border: 1px solid #dbeafe; background: #eff6ff; color: #0A1C60; border-radius: 9999px; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+      .randy-suggest button:hover { background: #dbeafe; border-color: #93c5fd; }
+      .randy-error { margin: 0 16px 8px; padding: 10px 14px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .randy-error button { background: #991b1b; color: white; border: 0; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+      .randy-keyform { max-width: 420px; margin: 40px auto; padding: 24px; background: white; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+      .randy-keyform h3 { font-size: 16px; font-weight: 700; color: #0A1C60; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+      .randy-keyform p { font-size: 12px; color: #64748b; line-height: 1.5; margin-bottom: 16px; }
+      .randy-keyform input { width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; font-family: monospace; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+      .randy-keyform input:focus { border-color: #0070F3; box-shadow: 0 0 0 3px rgba(0,112,243,0.12); }
+      .randy-keyform button { margin-top: 12px; width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #0070F3, #0A1C60); color: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 0.15s; }
+      .randy-keyform button:hover { transform: translateY(-1px); }
+      .randy-welcome { text-align: center; padding: 30px 20px; color: #64748b; }
+      .randy-welcome .randy-avatar { margin: 0 auto 12px; width: 48px; height: 48px; }
+      .randy-welcome h3 { font-size: 16px; font-weight: 700; color: #0A1C60; margin-bottom: 6px; }
+      .randy-welcome p { font-size: 13px; line-height: 1.5; max-width: 360px; margin: 0 auto 14px; }
     </style>
   </head>
 
@@ -495,7 +538,11 @@
       const STATE = {
         activeTab: 'problems',
         showAnalystModal: false,
-        showAIAgent: false,
+        showRandy: false,
+        randyMessages: [],
+        randyApiKey: '',
+        randySending: false,
+        randyError: null,
         impact: { minutes: 9, pkgHours: 6, riskHrs: 22.5 },
         defaults: { impact: { minutes: 9, pkgHours: 6, riskHrs: 22.5 } },
         ctx: { device: 'Windows', network: 'Corporate', compliant: true },
@@ -1389,7 +1436,8 @@
           ${renderWhyModal()}
           ${renderInsightModal()}
           ${renderAnalystModal()}
-          ${renderAIAgentModal()}
+          ${renderRandyModal()}
+          ${renderRandyLauncher()}
         `;
         if (window.lucide?.createIcons) { try { window.lucide.createIcons(); } catch {} }
         attachEvents();
@@ -1857,24 +1905,208 @@
         `;
       }
 
-      function renderAIAgentModal(){
-        if (!STATE.showAIAgent) return '';
+      function escapeHtml(str){
+        return String(str == null ? '' : str).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      }
+
+      function renderRandyModal(){
+        if (!STATE.showRandy) return '';
+        const hasKey = !!STATE.randyApiKey;
+        const hasMessages = STATE.randyMessages.length > 0;
+        const suggestedPrompts = [
+          'What is Application Workspace?',
+          'How does Recast reduce packaging effort?',
+          'Explain the ROI model on this page.'
+        ];
+        const messagesHtml = hasMessages ? STATE.randyMessages.map(m => {
+          if (m.role === 'user') {
+            return `
+              <div class="randy-msg user">
+                <div class="randy-bubble">${escapeHtml(m.content)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="randy-msg assistant">
+              <div class="randy-avatar"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div class="randy-bubble">${escapeHtml(m.content)}</div>
+            </div>
+          `;
+        }).join('') : `
+          <div class="randy-welcome">
+            <div class="randy-avatar"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
+            <h3>Hi, I'm Randy</h3>
+            <p>Ask me anything about Recast Application Workspace &mdash; packaging, deployment, ROI, or anything on this page.</p>
+            <div class="randy-suggest">
+              ${suggestedPrompts.map(p => `<button type="button" data-action="randy-prompt" data-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        const typingHtml = STATE.randySending ? `
+          <div class="randy-msg assistant">
+            <div class="randy-avatar"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+            <div class="randy-bubble randy-typing"><span></span><span></span><span></span></div>
+          </div>
+        ` : '';
+        const errorHtml = STATE.randyError ? `
+          <div class="randy-error">
+            <span><strong>Randy hit an error:</strong> ${escapeHtml(STATE.randyError)}</span>
+            <button type="button" data-action="randy-retry">Retry</button>
+          </div>
+        ` : '';
+        const bodyHtml = hasKey ? `
+          <div id="randy-messages" class="randy-messages">
+            ${messagesHtml}
+            ${typingHtml}
+          </div>
+          ${errorHtml}
+          <div class="randy-input-wrap">
+            <textarea id="randy-input" class="randy-input" rows="1" placeholder="Ask Randy about Application Workspace..."${STATE.randySending ? ' disabled' : ''}></textarea>
+            <button type="button" class="randy-send" data-action="randy-send" aria-label="Send"${STATE.randySending ? ' disabled' : ''}>
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </div>
+        ` : `
+          <div class="randy-keyform">
+            <h3><i data-lucide="key" class="w-4 h-4"></i> Connect Randy</h3>
+            <p>Randy uses the Anthropic Claude API. Paste your API key below &mdash; it's stored only in your browser's localStorage and sent directly to Anthropic (not to any Recast server).</p>
+            <input type="password" id="randy-key-input" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+            <button type="button" data-action="randy-save-key">Save and start chatting</button>
+          </div>
+        `;
         return `
-          <div class="fixed inset-0 z-50 flex items-center justify-center modal-overlay" data-action="close-ai-agent">
-            <div class="w-full max-w-5xl mx-4 rounded-2xl overflow-hidden modal-content glass" style="height:85vh;display:flex;flex-direction:column" onclick="if(!event.target.closest('[data-action]'))event.stopPropagation()">
+          <div class="fixed inset-0 z-50 flex items-center justify-center modal-overlay" role="dialog" aria-modal="true" aria-labelledby="randy-title" data-action="close-randy">
+            <div class="w-full max-w-2xl mx-4 rounded-2xl overflow-hidden modal-content glass" style="height:min(85vh, 720px);display:flex;flex-direction:column" onclick="if(!event.target.closest('[data-action]'))event.stopPropagation()">
               <div class="bg-white/40 backdrop-blur-lg px-6 py-4 flex items-center justify-between flex-shrink-0" style="border-bottom:1px solid var(--border-subtle)">
                 <div class="flex items-center gap-3">
-                  <div class="h-8 w-8 rounded-lg grid place-items-center" style="background:linear-gradient(135deg,#0070F3,#0A1C60)"><i data-lucide="message-circle-question" class="w-4 h-4 text-white"></i></div>
-                  <h2 class="text-xl font-bold tracking-tight text-[#0A1C60]">Ask a Question</h2>
+                  <div class="h-9 w-9 rounded-xl grid place-items-center" style="background:linear-gradient(135deg,#0070F3,#0A1C60)"><i data-lucide="sparkles" class="w-5 h-5 text-white"></i></div>
+                  <div>
+                    <h2 id="randy-title" class="text-lg font-bold tracking-tight text-[#0A1C60] leading-tight">Randy &mdash; Recast Assistant</h2>
+                    <div class="text-[11px] text-[#64748b]">Ask anything about Application Workspace</div>
+                  </div>
                 </div>
-                <button type="button" class="text-slate-500 hover:text-slate-700 focus-ring p-2" data-action="close-ai-agent"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="flex items-center gap-1">
+                  ${hasMessages ? `<button type="button" class="text-slate-500 hover:text-slate-700 focus-ring p-2" data-action="randy-clear" aria-label="Clear chat" title="Clear chat"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                  <button type="button" class="text-slate-500 hover:text-slate-700 focus-ring p-2" data-action="close-randy" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
               </div>
-              <div class="flex-1 min-h-0 bg-white">
-                <iframe src="https://app.nimbusweb.me/ai-agent-public/WrYUiYuwtl12Dvij?orgId=u268pl" width="100%" height="100%" frameborder="0" allow="clipboard-write"></iframe>
+              <div class="randy-modal-body">
+                ${bodyHtml}
               </div>
             </div>
           </div>
         `;
+      }
+
+      function renderRandyLauncher(){
+        if (STATE.showRandy) return '';
+        return `
+          <button type="button" class="randy-launcher focus-ring" data-action="open-randy" aria-label="Open Randy chat">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </button>
+        `;
+      }
+
+      function buildRandySystemPrompt(){
+        const cs = STATE.currentState || {};
+        const drivers = (STATE.drivers || []).map(d => `- ${d.label}: ${d.short || d.subtext || ''}`).join('\n');
+        const tipping = STATE.tippingPoint || {};
+        const r = STATE.calcResult;
+        const ci = STATE.calcInputs || {};
+        const roiLine = r
+          ? `Current ROI calculation (scenario: ${STATE.calcScenario}) for ${ci.users} users / ${ci.endpoints} endpoints: ${r.totalHoursYear} hours/year in routine work, ${r.fteCapacity} FTE-equivalents recoverable, ${r.strategicHours} strategic hours/year returned.`
+          : `ROI calculator defaults to ${ci.users} users, ${ci.endpoints} endpoints, ${ci.apps} managed apps, ${ci.monthlyTickets} monthly tickets.`;
+        const section = (key, title) => {
+          const s = cs[key]; if (!s) return '';
+          return `${title}\nIntro: ${s.intro || '(no intro)'}\nPoints:\n${(s.bullets || []).map(b => `- ${b}`).join('\n')}\nAnalyst note: ${s.analyst || ''}`;
+        };
+        return [
+          "You are Randy, a helpful assistant for Recast Application Workspace. You answer questions from IT buyers, architects, and operations leaders who are evaluating Recast.",
+          "",
+          "Tone: friendly, confident, concise. Favor short paragraphs and bullet lists. Never fabricate pricing, customer names, or specific numbers that aren't in the context below. If you don't know, say so and suggest the user reach out to Recast for details.",
+          "",
+          "Stay on-topic: Application Workspace, IT application lifecycle (packaging, deployment, updating, self-service, patching), enterprise management tools (Intune, SCCM/ConfigMgr, Citrix, AVD, W365, macOS), and the ROI model on this page. If a user asks something clearly off-topic, politely redirect them back to Application Workspace questions.",
+          "",
+          "PRODUCT KNOWLEDGE (from the current page):",
+          "",
+          section('change', 'Why Change -- Apps have become the hardest part of IT'),
+          "",
+          section('now', 'Why Now -- The pace has outrun the people'),
+          "",
+          section('recast', 'Why Recast -- Application Workspace'),
+          "",
+          "Capacity-gap drivers the page highlights:",
+          drivers,
+          "",
+          `Inflection point: ${tipping.title || ''}. ${(tipping.bullets || []).join('; ')}. ${tipping.closing || ''}`,
+          "",
+          "ROI model context:",
+          roiLine,
+          "The ROI calculator estimates time recovered across three levers: support-ticket reduction, packaging-effort reduction, and patching-effort reduction, plus a strategic-reallocation multiplier.",
+          "",
+          "When answering, ground statements in this context when possible. If a user asks about a tab or section of the page, explain what that section shows and how it supports their evaluation."
+        ].join('\n');
+      }
+
+      async function sendRandyMessage(rawText){
+        const text = (rawText || '').trim();
+        if (!text || STATE.randySending || !STATE.randyApiKey) return;
+        STATE.randyMessages.push({role: 'user', content: text});
+        STATE.randySending = true;
+        STATE.randyError = null;
+        saveRandyMessages();
+        render();
+        scrollRandyToBottom();
+        try {
+          const res = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-api-key': STATE.randyApiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-5',
+              max_tokens: 1024,
+              system: buildRandySystemPrompt(),
+              messages: STATE.randyMessages.slice(-20).map(m => ({role: m.role, content: m.content}))
+            })
+          });
+          if (!res.ok) {
+            let errMsg = `HTTP ${res.status}`;
+            try { const errJson = await res.json(); if (errJson?.error?.message) errMsg = errJson.error.message; } catch {}
+            throw new Error(errMsg);
+          }
+          const data = await res.json();
+          const reply = (Array.isArray(data.content) ? data.content.filter(c => c.type === 'text').map(c => c.text).join('\n') : '') || '(no response)';
+          STATE.randyMessages.push({role: 'assistant', content: reply});
+          saveRandyMessages();
+        } catch (e) {
+          STATE.randyError = (e && e.message) || 'Something went wrong.';
+        } finally {
+          STATE.randySending = false;
+          render();
+          scrollRandyToBottom();
+          focusRandyInput();
+        }
+      }
+
+      function saveRandyMessages(){
+        try { localStorage.setItem('randy.messages', JSON.stringify(STATE.randyMessages)); } catch {}
+      }
+      function loadRandyState(){
+        try {
+          STATE.randyApiKey = localStorage.getItem('randy.apiKey') || '';
+          const raw = localStorage.getItem('randy.messages');
+          if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) STATE.randyMessages = parsed; }
+        } catch {}
+      }
+      function scrollRandyToBottom(){
+        setTimeout(() => { const el = document.getElementById('randy-messages'); if (el) el.scrollTop = el.scrollHeight; }, 20);
+      }
+      function focusRandyInput(){
+        setTimeout(() => { const el = document.getElementById('randy-input'); if (el && !el.disabled) el.focus(); }, 30);
       }
 
       function renderWhyModal(){
@@ -3744,9 +3976,6 @@
                   </button>
                 `) : ''}
               </div>
-              <button type="button" data-action="open-ai-agent" class="inline-flex items-center gap-2 text-white px-4 py-2.5 text-sm font-semibold rounded-full shadow-lg hover:opacity-90 transition" style="background:linear-gradient(135deg,#0070F3,#0A1C60)">
-                <i data-lucide="message-circle-question" class="w-4 h-4"></i> Ask a Question
-              </button>
             </div>
           </section>
         `;
@@ -4016,8 +4245,13 @@
           }
           if (action === 'open-analyst-modal') { STATE.showAnalystModal = true; render(); return; }
           if (action === 'close-analyst-modal') { STATE.showAnalystModal = false; render(); return; }
-          if (action === 'open-ai-agent') { STATE.showAIAgent = true; render(); return; }
-          if (action === 'close-ai-agent') { STATE.showAIAgent = false; render(); return; }
+          if (action === 'open-randy') { STATE.showRandy = true; render(); focusRandyInput(); scrollRandyToBottom(); return; }
+          if (action === 'close-randy') { STATE.showRandy = false; render(); return; }
+          if (action === 'randy-send') { const el = document.getElementById('randy-input'); const t = el?.value || ''; if (el) el.value = ''; sendRandyMessage(t); return; }
+          if (action === 'randy-save-key') { const el = document.getElementById('randy-key-input'); STATE.randyApiKey = (el?.value || '').trim(); try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} render(); focusRandyInput(); return; }
+          if (action === 'randy-clear') { STATE.randyMessages = []; STATE.randyError = null; saveRandyMessages(); render(); return; }
+          if (action === 'randy-prompt') { sendRandyMessage(act.getAttribute('data-prompt') || ''); return; }
+          if (action === 'randy-retry') { STATE.randyError = null; const last = STATE.randyMessages[STATE.randyMessages.length - 1]; if (last && last.role === 'user') { STATE.randyMessages.pop(); saveRandyMessages(); sendRandyMessage(last.content); } else { render(); } return; }
           if (action === 'close-insight-modal') { STATE.insightContent = null; STATE.highlightDriverId = null; render(); return; }
           if (action === 'why-nav') { STATE.openWhyModal = act.getAttribute('data-to'); render(); return; }
 
@@ -4134,6 +4368,19 @@
         });
         const pdfInput = document.getElementById('pdf-company-input');
         if (pdfInput) { pdfInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const name = (pdfInput.value || '').trim() || 'Your Organization'; STATE.pdfCompanyName = name; generatePDF(name); STATE.pdfCompanyInput = false; render(); } }); }
+        const randyInput = document.getElementById('randy-input');
+        if (randyInput) {
+          randyInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const t = randyInput.value || ''; randyInput.value = ''; sendRandyMessage(t); }
+          });
+          randyInput.addEventListener('input', () => { randyInput.style.height = 'auto'; randyInput.style.height = Math.min(randyInput.scrollHeight, 120) + 'px'; });
+        }
+        const randyKeyInput = document.getElementById('randy-key-input');
+        if (randyKeyInput) {
+          randyKeyInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); STATE.randyApiKey = (randyKeyInput.value || '').trim(); try { localStorage.setItem('randy.apiKey', STATE.randyApiKey); } catch {} render(); focusRandyInput(); }
+          });
+        }
       }
 
       let accordionKeyboardBound = false;
@@ -4158,8 +4405,9 @@
 
       deriveFromEmployees(STATE.calcInputs.users);
       calculateImpact();
+      loadRandyState();
       document.addEventListener('DOMContentLoaded', render);
-      document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && (STATE.modalOpen || STATE.openWhyModal || STATE.insightContent || STATE.showAnalystModal || STATE.showAIAgent)){ if (STATE.openWhyModal && STATE._savedDriverStates) { STATE.drivers.forEach((d, i) => { d.state = STATE._savedDriverStates[i]; }); STATE.showTippingPoint = STATE._savedTippingPoint; STATE.recastMode = STATE._savedRecastMode; STATE.targetDemandExponent = STATE._savedDemandExp; STATE.targetCapacitySlope = STATE._savedCapSlope; STATE._savedDriverStates = null; updateCurves(); requestAnimationFrame(animateCurves); } STATE.modalOpen=false; STATE.openWhyModal=null; STATE.insightContent=null; STATE.highlightDriverId=null; STATE.showAnalystModal=false; STATE.showAIAgent=false; render(); } });
+      document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && (STATE.modalOpen || STATE.openWhyModal || STATE.insightContent || STATE.showAnalystModal || STATE.showRandy)){ if (STATE.openWhyModal && STATE._savedDriverStates) { STATE.drivers.forEach((d, i) => { d.state = STATE._savedDriverStates[i]; }); STATE.showTippingPoint = STATE._savedTippingPoint; STATE.recastMode = STATE._savedRecastMode; STATE.targetDemandExponent = STATE._savedDemandExp; STATE.targetCapacitySlope = STATE._savedCapSlope; STATE._savedDriverStates = null; updateCurves(); requestAnimationFrame(animateCurves); } STATE.modalOpen=false; STATE.openWhyModal=null; STATE.insightContent=null; STATE.highlightDriverId=null; STATE.showAnalystModal=false; STATE.showRandy=false; render(); } });
     </script>
   </body>
 </html>
