@@ -1,0 +1,7 @@
+name = "tts-relay"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# Set your ElevenLabs API key as a secret (never in this file):
+#   cd tts-worker
+#   npx wrangler secret put ELEVENLABS_API_KEY

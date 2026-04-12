@@ -521,6 +521,29 @@
       .randy-welcome .randy-avatar { margin: 0 auto 12px; width: 48px; height: 48px; }
       .randy-welcome h3 { font-size: 16px; font-weight: 700; color: #0A1C60; margin-bottom: 6px; }
       .randy-welcome p { font-size: 13px; line-height: 1.5; max-width: 360px; margin: 0 auto 14px; }
+      /* TTS speaker button */
+      .randy-tts-btn { position: absolute; bottom: 4px; right: 4px; width: 24px; height: 24px; border: 0; background: transparent; color: #94a3b8; border-radius: 6px; cursor: pointer; display: inline-grid; place-items: center; opacity: 0; transition: opacity 0.15s, color 0.15s, background 0.15s; }
+      .randy-bubble:hover .randy-tts-btn, .randy-tts-btn.playing, .randy-tts-btn.loading { opacity: 1; }
+      .randy-tts-btn:hover { color: #0070F3; background: rgba(0,112,243,0.08); }
+      .randy-tts-btn.playing { color: #0070F3; opacity: 1; }
+      .randy-tts-btn.loading { opacity: 1; }
+      .randy-tts-btn.loading i { animation: tts-spin 1s linear infinite; }
+      @keyframes tts-spin { to { transform: rotate(360deg); } }
+      .randy-msg.assistant .randy-bubble { position: relative; padding-bottom: 24px; }
+      /* TTS gear button */
+      .randy-tts-gear { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: #94a3b8; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; transition: color 0.15s, background 0.15s; }
+      .randy-tts-gear:hover { color: #0070F3; background: rgba(0,112,243,0.08); }
+      /* TTS settings popover */
+      .randy-tts-popover { margin: 0 12px 4px; padding: 12px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+      .randy-tts-popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+      .randy-tts-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
+      .randy-tts-row + .randy-tts-row { border-top: 1px solid #f1f5f9; }
+      /* Toggle switch */
+      .randy-tts-toggle { width: 36px; height: 20px; border-radius: 10px; border: 0; background: #cbd5e1; cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; padding: 0; }
+      .randy-tts-toggle.on { background: #0070F3; }
+      .randy-tts-toggle-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 8px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.15); transition: transform 0.2s; pointer-events: none; }
+      .randy-tts-toggle.on .randy-tts-toggle-knob { transform: translateX(16px); }
+      .randy-tts-popover select { max-width: 160px; }
       .randy-setup-hint { display: inline-flex; align-items: center; gap: 8px; max-width: 360px; margin: 6px auto 0; padding: 10px 14px; background: #eff6ff; border: 1px solid #dbeafe; color: #0A1C60; border-radius: 10px; font-size: 12px; line-height: 1.45; text-align: left; }
       .randy-setup-hint i { flex-shrink: 0; color: #0070F3; }
     </style>
@@ -538,6 +561,12 @@
         randyApiKey: '',
         randySending: false,
         randyError: null,
+        ttsEnabled: false,
+        ttsVoiceId: 'EXAVITQu4vr4xnSDxMaL',
+        ttsAutoSpeak: false,
+        ttsPlayingIdx: -1,
+        ttsLoading: false,
+        ttsSettingsOpen: false,
         impact: { minutes: 9, pkgHours: 6, riskHrs: 22.5 },
         defaults: { impact: { minutes: 9, pkgHours: 6, riskHrs: 22.5 } },
         ctx: { device: 'Windows', network: 'Corporate', compliant: true },
@@ -1904,6 +1933,109 @@
         return String(str == null ? '' : str).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       }
 
+      /* ── TTS Configuration ────────────────────────────────────────── */
+      const TTS_CONFIG = {
+        // URL of your deployed Cloudflare Worker (update after `wrangler deploy`)
+        workerUrl: 'https://tts-relay.YOUR_SUBDOMAIN.workers.dev',
+        // Voice options – find more at https://elevenlabs.io/docs/voices
+        voices: [
+          { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (default)' },
+          { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel' },
+          { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam' },
+          { id: 'yoZ06aMxZJJ28mfd3POQ', name: 'Sam' },
+        ],
+        postThreshold: 500,
+      };
+
+      let _ttsAudio = null;
+      let _ttsObjectUrl = null;
+
+      function getTTSAudio() {
+        if (!_ttsAudio) {
+          _ttsAudio = document.createElement('audio');
+          _ttsAudio.id = 'ttsAudio';
+          _ttsAudio.addEventListener('ended', () => { cleanupTTS(); STATE.ttsPlayingIdx = -1; STATE.ttsLoading = false; render(); });
+          _ttsAudio.addEventListener('error', () => { cleanupTTS(); STATE.ttsPlayingIdx = -1; STATE.ttsLoading = false; render(); });
+        }
+        return _ttsAudio;
+      }
+
+      function cleanupTTS() {
+        if (_ttsObjectUrl) { URL.revokeObjectURL(_ttsObjectUrl); _ttsObjectUrl = null; }
+      }
+
+      function stopTTS() {
+        const audio = getTTSAudio();
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        cleanupTTS();
+        STATE.ttsPlayingIdx = -1;
+        STATE.ttsLoading = false;
+      }
+
+      async function playTTS(text, msgIdx) {
+        if (!STATE.ttsEnabled || !text) return;
+        const audio = getTTSAudio();
+
+        // If same message is playing, toggle off
+        if (STATE.ttsPlayingIdx === msgIdx && !audio.paused) { stopTTS(); render(); return; }
+
+        stopTTS();
+        STATE.ttsLoading = true;
+        STATE.ttsPlayingIdx = msgIdx;
+        render();
+
+        try {
+          const voiceId = STATE.ttsVoiceId || TTS_CONFIG.voices[0].id;
+          if (text.length <= TTS_CONFIG.postThreshold) {
+            // GET approach – simple progressive playback
+            const url = `${TTS_CONFIG.workerUrl}/tts?voiceId=${encodeURIComponent(voiceId)}&text=${encodeURIComponent(text)}`;
+            audio.src = url;
+          } else {
+            // POST approach – fetch blob for longer text
+            const res = await fetch(`${TTS_CONFIG.workerUrl}/tts`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text, voiceId }),
+            });
+            if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `HTTP ${res.status}`); }
+            const blob = await res.blob();
+            _ttsObjectUrl = URL.createObjectURL(blob);
+            audio.src = _ttsObjectUrl;
+          }
+          STATE.ttsLoading = false;
+          await audio.play();
+          render();
+        } catch (e) {
+          console.warn('TTS playback failed:', e);
+          stopTTS();
+          render();
+        }
+      }
+
+      function loadTTSPrefs() {
+        try {
+          const raw = localStorage.getItem('randy.tts');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (typeof p.enabled === 'boolean') STATE.ttsEnabled = p.enabled;
+            if (p.voiceId) STATE.ttsVoiceId = p.voiceId;
+            if (typeof p.autoSpeak === 'boolean') STATE.ttsAutoSpeak = p.autoSpeak;
+          }
+        } catch {}
+      }
+
+      function saveTTSPrefs() {
+        try {
+          localStorage.setItem('randy.tts', JSON.stringify({
+            enabled: STATE.ttsEnabled,
+            voiceId: STATE.ttsVoiceId,
+            autoSpeak: STATE.ttsAutoSpeak,
+          }));
+        } catch {}
+      }
+
       function renderRandyModal(){
         if (!STATE.showRandy) return '';
         const hasKey = !!STATE.randyApiKey;
@@ -1913,7 +2045,7 @@
           'How does Recast reduce packaging effort?',
           'Explain the ROI model on this page.'
         ];
-        const messagesHtml = hasMessages ? STATE.randyMessages.map(m => {
+        const messagesHtml = hasMessages ? STATE.randyMessages.map((m, idx) => {
           if (m.role === 'user') {
             return `
               <div class="randy-msg user">
@@ -1921,10 +2053,15 @@
               </div>
             `;
           }
+          const isPlaying = STATE.ttsPlayingIdx === idx && !STATE.ttsLoading;
+          const isLoading = STATE.ttsPlayingIdx === idx && STATE.ttsLoading;
+          const speakerIcon = isLoading ? 'loader' : isPlaying ? 'volume-2' : 'volume-2';
+          const speakerClass = `randy-tts-btn${isPlaying ? ' playing' : ''}${isLoading ? ' loading' : ''}`;
+          const speakerBtn = STATE.ttsEnabled ? `<button type="button" class="${speakerClass}" data-action="tts-speak" data-msg-idx="${idx}" aria-label="Read aloud" title="Read aloud"><i data-lucide="${speakerIcon}" class="w-3.5 h-3.5"></i></button>` : '';
           return `
             <div class="randy-msg assistant">
               <div class="randy-avatar"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
-              <div class="randy-bubble">${escapeHtml(m.content)}</div>
+              <div class="randy-bubble">${escapeHtml(m.content)}${speakerBtn}</div>
             </div>
           `;
         }).join('') : `
@@ -1964,7 +2101,34 @@
             ${typingHtml}
           </div>
           ${errorHtml}
+          ${STATE.ttsSettingsOpen ? `
+          <div class="randy-tts-popover">
+            <div class="randy-tts-popover-header">
+              <span class="text-xs font-semibold text-[#0A1C60] uppercase tracking-wide">TTS Settings</span>
+              <button type="button" data-action="toggle-tts-settings" class="text-slate-400 hover:text-slate-600 p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <label class="randy-tts-row">
+              <span class="text-xs text-[#4A5568]">Enable text-to-speech</span>
+              <button type="button" data-action="toggle-tts-enabled" class="randy-tts-toggle${STATE.ttsEnabled ? ' on' : ''}"><span class="randy-tts-toggle-knob"></span></button>
+            </label>
+            ${STATE.ttsEnabled ? `
+            <label class="randy-tts-row">
+              <span class="text-xs text-[#4A5568]">Voice</span>
+              <select id="tts-voice-select" data-action="tts-voice-change" class="text-xs rounded border border-slate-200 bg-white px-2 py-1 focus-ring">
+                ${TTS_CONFIG.voices.map(v => `<option value="${v.id}"${STATE.ttsVoiceId === v.id ? ' selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="randy-tts-row">
+              <span class="text-xs text-[#4A5568]">Auto-speak responses</span>
+              <button type="button" data-action="toggle-tts-auto" class="randy-tts-toggle${STATE.ttsAutoSpeak ? ' on' : ''}"><span class="randy-tts-toggle-knob"></span></button>
+            </label>
+            ` : ''}
+          </div>
+          ` : ''}
           <div class="randy-input-wrap">
+            <button type="button" class="randy-tts-gear" data-action="toggle-tts-settings" aria-label="TTS settings" title="Text-to-speech settings">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
             <textarea id="randy-input" class="randy-input" rows="1" placeholder="${placeholder}"${inputDisabled ? ' disabled' : ''}></textarea>
             <button type="button" class="randy-send" data-action="randy-send" aria-label="Send"${inputDisabled ? ' disabled' : ''}>
               <i data-lucide="send" class="w-4 h-4"></i>
@@ -2084,6 +2248,11 @@
           const reply = (Array.isArray(data.content) ? data.content.filter(c => c.type === 'text').map(c => c.text).join('\n') : '') || '(no response)';
           STATE.randyMessages.push({role: 'assistant', content: reply});
           saveRandyMessages();
+          // Auto-speak the response if enabled
+          if (STATE.ttsEnabled && STATE.ttsAutoSpeak) {
+            const replyIdx = STATE.randyMessages.length - 1;
+            setTimeout(() => playTTS(reply, replyIdx), 100);
+          }
         } catch (e) {
           STATE.randyError = (e && e.message) || 'Something went wrong.';
         } finally {
@@ -4295,6 +4464,15 @@
           if (action === 'randy-clear') { STATE.randyMessages = []; STATE.randyError = null; saveRandyMessages(); render(); return; }
           if (action === 'randy-prompt') { sendRandyMessage(act.getAttribute('data-prompt') || ''); return; }
           if (action === 'randy-retry') { STATE.randyError = null; const last = STATE.randyMessages[STATE.randyMessages.length - 1]; if (last && last.role === 'user') { STATE.randyMessages.pop(); saveRandyMessages(); sendRandyMessage(last.content); } else { render(); } return; }
+          if (action === 'tts-speak') {
+            const idx = parseInt(act.getAttribute('data-msg-idx'), 10);
+            const msg = STATE.randyMessages[idx];
+            if (msg && msg.role === 'assistant') playTTS(msg.content, idx);
+            return;
+          }
+          if (action === 'toggle-tts-settings') { STATE.ttsSettingsOpen = !STATE.ttsSettingsOpen; render(); return; }
+          if (action === 'toggle-tts-enabled') { STATE.ttsEnabled = !STATE.ttsEnabled; if (!STATE.ttsEnabled) stopTTS(); saveTTSPrefs(); render(); return; }
+          if (action === 'toggle-tts-auto') { STATE.ttsAutoSpeak = !STATE.ttsAutoSpeak; saveTTSPrefs(); render(); return; }
           if (action === 'close-insight-modal') { STATE.insightContent = null; STATE.highlightDriverId = null; render(); return; }
           if (action === 'why-nav') { STATE.openWhyModal = act.getAttribute('data-to'); render(); return; }
 
@@ -4427,6 +4605,11 @@
           if (buf) { const key = buf.getAttribute('data-key'); const sub = buf.getAttribute('data-subkey'); if (STATE.editBuffers?.[key]) STATE.editBuffers[key][sub] = e.target.value; }
           if (STATE.modalOpen && STATE.editTab === 'chart') { STATE.editChartBuffer = readChartFieldsRaw(); }
         });
+        // TTS voice select (delegated change event)
+        root.addEventListener('change', (e) => {
+          if (e.target?.id === 'tts-voice-select') { STATE.ttsVoiceId = e.target.value; saveTTSPrefs(); }
+        });
+
         const pdfInput = document.getElementById('pdf-company-input');
         if (pdfInput) { pdfInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const name = (pdfInput.value || '').trim() || 'Your Organization'; STATE.pdfCompanyName = name; generatePDF(name); STATE.pdfCompanyInput = false; render(); } }); }
       }
@@ -4454,6 +4637,7 @@
       deriveFromEmployees(STATE.calcInputs.users);
       calculateImpact();
       loadRandyState();
+      loadTTSPrefs();
       document.addEventListener('DOMContentLoaded', render);
       document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && (STATE.modalOpen || STATE.openWhyModal || STATE.insightContent || STATE.showAnalystModal || STATE.showRandy)){ if (STATE.openWhyModal && STATE._savedDriverStates) { STATE.drivers.forEach((d, i) => { d.state = STATE._savedDriverStates[i]; }); STATE.showTippingPoint = STATE._savedTippingPoint; STATE.recastMode = STATE._savedRecastMode; STATE.targetDemandExponent = STATE._savedDemandExp; STATE.targetCapacitySlope = STATE._savedCapSlope; STATE._savedDriverStates = null; updateCurves(); requestAnimationFrame(animateCurves); } STATE.modalOpen=false; STATE.openWhyModal=null; STATE.insightContent=null; STATE.highlightDriverId=null; STATE.showAnalystModal=false; STATE.showRandy=false; render(); } });
     </script>
